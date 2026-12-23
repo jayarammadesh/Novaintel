@@ -93,7 +93,12 @@ export async function requestPasswordReset(request, response) {
     id: createId('reset'), userId: user.id, tokenHash: hashResetToken(token),
     expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(), createdAt: new Date().toISOString(), usedAt: null,
   })
-  const appUrl = process.env.APP_URL || process.env.CLIENT_ORIGIN || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173')
+  const vercelOrigin = process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : ''
+  const appUrl = process.env.APP_URL || process.env.CLIENT_ORIGIN || vercelOrigin || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173')
   if (!appUrl) throw new Error('APP_URL must be set in production before password reset can be used.')
   try { await sendResetEmail({ email: user.email, name: user.name, resetUrl: `${appUrl}/reset-password?token=${encodeURIComponent(token)}` }) } catch (error) { console.error('Password reset email was not delivered:', error.message) }
   return response.status(202).json(accepted)

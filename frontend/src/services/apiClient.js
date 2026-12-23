@@ -1,4 +1,4 @@
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://localhost:4000/api' : null)
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || '/api'
 
 async function request(path, options = {}) {
   if (!apiBaseUrl) throw new Error('NOVAINTEL deployment configuration is missing VITE_API_BASE_URL.')

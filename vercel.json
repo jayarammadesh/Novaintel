@@ -1,0 +1,29 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "novaintel-api": {
+      "root": "backend",
+      "framework": "express",
+      "entrypoint": "src/server.js",
+      "installCommand": "npm ci",
+      "buildCommand": "npx prisma generate && npx prisma migrate deploy"
+    },
+    "novaintel-web": {
+      "root": "frontend",
+      "framework": "vite",
+      "installCommand": "npm ci",
+      "buildCommand": "npm run build",
+      "outputDirectory": "dist"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": { "service": "novaintel-api" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "novaintel-web" }
+    }
+  ]
+}

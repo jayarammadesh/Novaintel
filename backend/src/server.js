@@ -16,10 +16,17 @@ import { validateCollectionInput, validateImportInput } from './validation.js'
 const app = express()
 const port = Number(process.env.PORT || 4000)
 const isProduction = process.env.NODE_ENV === 'production'
-const clientOrigin = process.env.CLIENT_ORIGIN || (isProduction ? '' : 'http://localhost:5173')
-const allowedOrigins = clientOrigin.split(',').map((origin) => origin.trim()).filter(Boolean)
+const isVercel = Boolean(process.env.VERCEL)
+const defaultOrigins = isVercel
+  ? [
+      process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : '',
+      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+    ].filter(Boolean)
+  : isProduction ? [] : ['http://localhost:5173']
+const clientOrigin = process.env.CLIENT_ORIGIN || ''
+const allowedOrigins = [...new Set([...clientOrigin.split(',').map((origin) => origin.trim()).filter(Boolean), ...defaultOrigins])]
 
-if (isProduction && !allowedOrigins.length) throw new Error('CLIENT_ORIGIN must be set in production.')
+if (isProduction && !isVercel && !allowedOrigins.length) throw new Error('CLIENT_ORIGIN must be set in production.')
 
 configureMonitoring()
 if (isProduction) app.set('trust proxy', 1)
@@ -137,9 +144,13 @@ app.use((error, _request, response, _next) => {
   response.status(error.status || 500).json({ error: error.status ? error.message : 'The NOVAINTEL API could not complete this request.', requestId: _request.requestId })
 })
 
-app.listen(port, () => {
-  console.log(`NOVAINTEL API listening on http://localhost:${port}`)
-  const monitorEnabled = process.env.ENABLE_ALERT_MONITOR === 'true' || process.env.NODE_ENV !== 'production'
-  if (monitorEnabled) startAlertMonitoring(Number(process.env.ALERT_CHECK_INTERVAL_MINUTES || 30))
-  else console.log('Alert monitor is disabled in this API service. Start one dedicated worker in production.')
-})
+if (!isVercel) {
+  app.listen(port, () => {
+    console.log(`NOVAINTEL API listening on http://localhost:${port}`)
+    const monitorEnabled = process.env.ENABLE_ALERT_MONITOR === 'true' || process.env.NODE_ENV !== 'production'
+    if (monitorEnabled) startAlertMonitoring(Number(process.env.ALERT_CHECK_INTERVAL_MINUTES || 30))
+    else console.log('Alert monitor is disabled in this API service. Start one dedicated worker in production.')
+  })
+}
+
+export default app
