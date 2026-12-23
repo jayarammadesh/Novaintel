@@ -1,0 +1,16 @@
+node_modules/
+logs/
+*.log
+npm-debug.log*
+
+.env
+.env.*
+!.env.example
+
+data/database.json
+backups/
+
+*.pem
+*.key
+*.p12
+*.pfx

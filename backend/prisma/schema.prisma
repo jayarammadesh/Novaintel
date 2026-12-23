@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Signal {
+  id         String   @id
+  title      String
+  type       String
+  confidence Int
+  summary    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model User {
+  id           String          @id @default(cuid())
+  name         String
+  email        String          @unique
+  passwordHash String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  watchlist    WatchlistItem[]
+  briefs       Brief[]
+  alertRules   AlertRule[]
+  alerts       AlertEvent[]
+  resetTokens  PasswordResetToken[]
+  importedRecords ImportedRecord[]
+}
+
+model ImportedRecord {
+  id             String   @id @default(cuid())
+  recordType     String
+  title          String
+  sourceName     String
+  sourceType     String
+  sourceUrl      String
+  externalId     String
+  publicationDate DateTime?
+  retrievedAt    DateTime
+  licenseInfo    String?
+  reuseNote      String
+  metadata       Json     @default("{}")
+  ownerId        String
+  owner          User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([ownerId, sourceName, externalId])
+  @@index([ownerId, recordType, createdAt])
+}
+
+model WatchlistItem {
+  id        String   @id @default(cuid())
+  kind      String
+  recordId  String
+  title     String
+  route     String
+  badge     String
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([ownerId, kind, recordId])
+}
+
+model Brief {
+  id        String   @id @default(cuid())
+  title     String
+  decision  String
+  priority  String
+  status    String   @default("draft")
+  records   Json     @default("[]")
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model AlertRule {
+  id        String   @id @default(cuid())
+  name      String
+  monitor   String
+  keyword   String
+  threshold String
+  frequency String
+  enabled   Boolean  @default(true)
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  alerts    AlertEvent[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  lastCheckedAt DateTime?
+
+  @@index([ownerId, enabled])
+}
+
+model AlertEvent {
+  id        String   @id @default(cuid())
+  ruleId    String?
+  rule      AlertRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  title     String
+  summary   String
+  severity  String
+  source    String
+  route     String
+  externalId String?
+  externalUrl String?
+  impactScore Int?
+  deliveries Json?
+  read      Boolean  @default(false)
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([ownerId, createdAt])
+  @@unique([ownerId, ruleId, externalId])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  usedAt    DateTime?
+
+  @@index([userId, expiresAt])
+}
